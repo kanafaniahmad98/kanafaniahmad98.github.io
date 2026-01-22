@@ -5,6 +5,7 @@
   "scripts": {
     "start": "remotion studio",
     "build": "remotion render HelloWorld out/video.mp4",
+    "build:affiniti": "remotion render AffinitiBrand out/affiniti.mp4",
     "upgrade": "remotion upgrade"
   },
   "dependencies": {
