@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PulseIndex Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #1e293b; }
+        header { background: #0f172a; color: white; padding: 20px 32px; }
+        header h1 { font-size: 24px; font-weight: 700; }
+        header p { font-size: 14px; color: #94a3b8; margin-top: 4px; }
+        .container { max-width: 1280px; margin: 0 auto; padding: 24px; }
+        .filters { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .filters select { padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; background: white; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        th { background: #f1f5f9; text-align: left; padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        td { padding: 12px 16px; font-size: 14px; border-top: 1px solid #f1f5f9; }
+        tr:nth-child(even) td { background: #fafbfc; }
+        tr:hover td { background: #f0f4ff; }
+        .pulse-badge { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; color: white; font-weight: 700; font-size: 14px; }
+        .pulse-red { background: #dc2626; }
+        .pulse-blue { background: #2563eb; }
+        .pulse-grey { background: #94a3b8; }
+        .delta-positive { color: #16a34a; font-weight: 600; }
+        .delta-negative { color: #dc2626; font-weight: 600; }
+        .delta-neutral { color: #64748b; }
+        .momentum-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .momentum-Breakout { background: #fef2f2; color: #dc2626; }
+        .momentum-Accelerating { background: #eff6ff; color: #2563eb; }
+        .momentum-Steady { background: #f8fafc; color: #64748b; }
+        .momentum-Declining { background: #fefce8; color: #ca8a04; }
+        .entity-link { color: #2563eb; text-decoration: none; font-weight: 500; }
+        .entity-link:hover { text-decoration: underline; }
+        .action-window { font-size: 13px; color: #475569; }
+        .top-signal { font-size: 13px; color: #64748b; max-width: 260px; }
+        .type-badge { font-size: 12px; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 4px; }
+        .stats { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+        .stat-card { background: white; padding: 16px 24px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); min-width: 160px; }
+        .stat-card .label { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-card .value { font-size: 28px; font-weight: 700; color: #0f172a; margin-top: 4px; }
+        /* Detail page */
+        .detail-header { margin-bottom: 24px; }
+        .detail-header h2 { font-size: 22px; margin-bottom: 4px; }
+        .detail-header .meta { color: #64748b; font-size: 14px; }
+        .back-link { display: inline-block; margin-bottom: 16px; color: #2563eb; text-decoration: none; font-size: 14px; }
+        .back-link:hover { text-decoration: underline; }
+        .history-table { margin-top: 16px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>PulseIndex</h1>
+        <p>Talent trend prediction dashboard</p>
+    </header>
+    <div class="container">
+        {% if entity %}
+        <!-- Detail page -->
+        <a href="/" class="back-link">&larr; Back to dashboard</a>
+        <div class="detail-header">
+            <h2>{{ entity.name }}</h2>
+            <p class="meta">{{ entity.entity_type | capitalize }} &middot; {{ entity.genre }} &middot; {{ entity.country }}</p>
+        </div>
+
+        <h3 style="margin-bottom:12px;">Score History</h3>
+        <table class="history-table">
+            <thead><tr><th>Date</th><th>Pulse Score</th><th>Delta</th><th>Momentum</th><th>Action Window</th><th>Top Signal</th></tr></thead>
+            <tbody>
+            {% for s in score_history %}
+            <tr>
+                <td>{{ s.scored_at }}</td>
+                <td><span class="pulse-badge {{ 'pulse-red' if s.pulse_score >= 85 else ('pulse-blue' if s.pulse_score >= 70 else 'pulse-grey') }}">{{ s.pulse_score | int }}</span></td>
+                <td class="{{ 'delta-positive' if s.delta > 0 else ('delta-negative' if s.delta < 0 else 'delta-neutral') }}">{{ '%+.1f' | format(s.delta) }}</td>
+                <td><span class="momentum-badge momentum-{{ s.momentum }}">{{ s.momentum }}</span></td>
+                <td class="action-window">{{ s.action_window }}</td>
+                <td class="top-signal">{{ s.top_signal }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <h3 style="margin:24px 0 12px;">Metrics History</h3>
+        <table class="history-table">
+            <thead><tr>
+                <th>Date</th><th>Spotify Listeners</th><th>Spotify Followers</th>
+                <th>TikTok Followers</th><th>TikTok Avg Views</th>
+                <th>IG Followers</th><th>IG Eng. Rate</th>
+                <th>YT Subs</th><th>YT Avg Views</th>
+                <th>Shazam</th><th>Countries</th>
+            </tr></thead>
+            <tbody>
+            {% for m in metrics_history %}
+            <tr>
+                <td>{{ m.collected_at[:10] }}</td>
+                <td>{{ '{:,}'.format(m.spotify_monthly_listeners) }}</td>
+                <td>{{ '{:,}'.format(m.spotify_followers) }}</td>
+                <td>{{ '{:,}'.format(m.tiktok_followers) }}</td>
+                <td>{{ '{:,}'.format(m.tiktok_avg_views) }}</td>
+                <td>{{ '{:,}'.format(m.instagram_followers) }}</td>
+                <td>{{ '%.2f' | format(m.instagram_engagement_rate) }}%</td>
+                <td>{{ '{:,}'.format(m.youtube_subscribers) }}</td>
+                <td>{{ '{:,}'.format(m.youtube_avg_views) }}</td>
+                <td>{{ '{:,}'.format(m.shazam_count) }}</td>
+                <td>{{ m.country_count }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        {% else %}
+        <!-- Main dashboard -->
+        <div class="stats">
+            <div class="stat-card"><div class="label">Total Entities</div><div class="value">{{ total_entities }}</div></div>
+            <div class="stat-card"><div class="label">Breakout</div><div class="value" style="color:#dc2626">{{ breakout_count }}</div></div>
+            <div class="stat-card"><div class="label">Accelerating</div><div class="value" style="color:#2563eb">{{ accelerating_count }}</div></div>
+            <div class="stat-card"><div class="label">Avg Score</div><div class="value">{{ avg_score }}</div></div>
+        </div>
+
+        <div class="filters">
+            <select id="typeFilter" onchange="applyFilters()">
+                <option value="">All types</option>
+                <option value="artist">Artist</option>
+                <option value="creator">Creator</option>
+                <option value="athlete">Athlete</option>
+            </select>
+            <select id="momentumFilter" onchange="applyFilters()">
+                <option value="">All momentum</option>
+                <option value="Breakout">Breakout</option>
+                <option value="Accelerating">Accelerating</option>
+                <option value="Steady">Steady</option>
+                <option value="Declining">Declining</option>
+            </select>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th><th>Name</th><th>Type</th><th>Country</th>
+                    <th>Pulse Score</th><th>Delta</th><th>Momentum</th>
+                    <th>Action Window</th><th>Top Signal</th>
+                </tr>
+            </thead>
+            <tbody id="scoreTable">
+                {% for row in scores %}
+                <tr data-type="{{ row.entity_type }}" data-momentum="{{ row.momentum }}">
+                    <td>{{ loop.index }}</td>
+                    <td><a href="/entity/{{ row.entity_id }}" class="entity-link">{{ row.name }}</a></td>
+                    <td><span class="type-badge">{{ row.entity_type }}</span></td>
+                    <td>{{ row.country }}</td>
+                    <td><span class="pulse-badge {{ 'pulse-red' if row.pulse_score >= 85 else ('pulse-blue' if row.pulse_score >= 70 else 'pulse-grey') }}">{{ row.pulse_score | int }}</span></td>
+                    <td class="{{ 'delta-positive' if row.delta > 0 else ('delta-negative' if row.delta < 0 else 'delta-neutral') }}">{{ '%+.1f' | format(row.delta) }}</td>
+                    <td><span class="momentum-badge momentum-{{ row.momentum }}">{{ row.momentum }}</span></td>
+                    <td class="action-window">{{ row.action_window }}</td>
+                    <td class="top-signal">{{ row.top_signal }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <script>
+        function applyFilters() {
+            const typeVal = document.getElementById('typeFilter').value;
+            const momentumVal = document.getElementById('momentumFilter').value;
+            const rows = document.querySelectorAll('#scoreTable tr');
+            let rank = 0;
+            rows.forEach(row => {
+                const matchType = !typeVal || row.dataset.type === typeVal;
+                const matchMomentum = !momentumVal || row.dataset.momentum === momentumVal;
+                if (matchType && matchMomentum) {
+                    row.style.display = '';
+                    rank++;
+                    row.children[0].textContent = rank;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+        </script>
+        {% endif %}
+    </div>
+</body>
+</html>
