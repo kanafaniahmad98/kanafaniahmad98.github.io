@@ -2,14 +2,29 @@
   "name": "@behaviorai/sdk",
   "version": "0.1.0",
   "private": true,
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "main": "dist/cjs/index.js",
+  "module": "dist/esm/index.js",
+  "types": "dist/cjs/index.d.ts",
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "dev": "tsc --watch",
-    "build": "tsc",
-    "lint": "eslint src/"
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.esm.json && node build.mjs",
+    "build:bundle": "node build.mjs",
+    "lint": "eslint src/",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@rrweb/types": "2.0.0-alpha.20",
+    "fflate": "^0.8.2",
+    "rrweb": "^2.0.0-alpha.17"
   },
   "devDependencies": {
-    "typescript": "^5.4.0"
+    "esbuild": "^0.21.0",
+    "jsdom": "^24.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
   }
 }
